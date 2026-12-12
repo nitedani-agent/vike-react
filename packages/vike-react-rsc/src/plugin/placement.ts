@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { DevEnvironment, ESTree, Plugin } from 'vite'
 import type { ServerComponentFlags } from '../serverComponentFlags'
 import { getComponentConfigs, isClientDefault, type Part } from './componentConfigs'
-import { getDirectives, getFile, getFileName, parse } from './parse'
+import { getDirectives, getFile, getFileName, isModuleFile, parse } from './parse'
 import { decideIsServerComponent, getEnvironmentContext, getModule, type Decision } from './serverComponentImports'
 
 /** A file runs where the file that imports it runs, and a Page, Layout, Wrapper or Loading's `layout` where `components` says, unless
@@ -52,8 +52,9 @@ export function placement(): Plugin[] {
       const components = await getComponentConfigs(context)
       // Each Page, Layout, Wrapper or Loading that read the file to decide where it runs, the file itself included
       const changed: string[] = []
+      const isCreated = type === 'create' && isModuleFile(file)
       for (const [component, { isServerComponent, serverComponentImport, read: files }] of decided) {
-        if (!files.has(file)) continue
+        if (!isCreated && !files.has(file)) continue
         // The file as the editor saved it, read once: read() waits for the content of a file that the editor empties first
         getModule(context, file, read)
         const { directives } = await getModule(context, component)
